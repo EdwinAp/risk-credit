@@ -1,0 +1,35 @@
+services:
+  # Servicio de Base de Datos (Redis)
+  redis-db:
+    image: redis:7.2-alpine
+    container_name: ordenaris_redis
+    networks:
+      - ordenaris-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servicio de la Aplicación (Spring Boot)
+  risk-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ordenaris-risk-engine:latest
+    container_name: ordenaris_app
+    ports:
+      - "8080:8080"
+    environment:
+      # IMPORTANTE: Aquí usamos el nombre del servicio 'redis-db' en lugar de 'localhost'
+      - SPRING_DATA_REDIS_HOST=redis-db
+      - SPRING_DATA_REDIS_PORT=6379
+    depends_on:
+      redis-db:
+        condition: service_healthy
+    networks:
+      - ordenaris-network
+
+networks:
+  ordenaris-network:
+    driver: bridge
